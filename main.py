@@ -283,29 +283,104 @@ def contiguous_region_path_with_start_and_end(start_cross, end_cross, region):
             stitch_route.append((current_vertex, next_vertex))
             current_vertex = next_vertex
 
-
     return route
+
+
+def construct_regions_graph(regions):
+    G = {}
+
+    for r in regions:
+        G[tuple(r)] = []
+
+    for r1 in regions:
+        for r2 in regions:
+            if r1 != r2:
+
+                min_weight = math.inf
+                min_edge = None
+                for pt1 in r1:
+                    for pt2 in r2:
+                        weight = math.dist(pt1, pt2)
+                        if weight < min_weight:
+                            edge = standard_edge(pt1, pt2)
+
+                            min_weight = weight
+                            min_edge = edge
+                
+                G[tuple(r1)].append(min_edge)
+    
+    # G:
+    # { (region points): [ ((point), (point)), ... ], ... }
+    return G
+
+
+def prims(graph):
+    mst = []
+
+    regions = list(graph.keys())
+    queue = []
+
+    # Initialize mst with all regions as keys
+    # for r in regions:
+    #     mst[r] = []
+
+    start = regions.pop(0)
+    for edge in graph[start]:
+        queue.append((edge_length(edge), edge))
+    
+    while queue:
+        queue.sort()
+        to_add = queue.pop(0)
+        edge_weight = to_add[0]
+        edge = to_add[1]
+        pt_1 = edge[0]
+        pt_2 = edge[1]
+
+        found_new_vertex = False
+        for region in regions:
+            if pt_1 in region or pt_2 in region:
+                found_new_vertex = True
+                for e in graph[region]:
+                    queue.append((edge_length(e), e))
+                regions.remove(region)
+        if found_new_vertex:
+            mst.append(edge)
+
+    return mst
+
 
 
 def main():
     sys.setrecursionlimit(10**6)
 
-    tree = ET.parse(r"oxs_files/square.oxs")
+    tree = ET.parse(r"oxs_files/corners.oxs")
     
     crosses, colors, maxdim = parse_oxs_xml(tree)
 
 
+    # Looping over each color in the pattern
     for p in crosses:
         pattern = crosses[p]
         color = colors[p]
 
         regions = find_contiguous_regions(list(pattern.keys()))
+        print(regions)
+        print()
 
         visualize_from_crosses(pattern, color, maxdim+1)
-        l = contiguous_region_path_with_start_and_end((4, 4), (1, 1), regions[0])
-        print(l)
-        print(type(l))
-        visualize_path(l, maxdim=maxdim+1, sleeptime=0.2, linewidth=1)
+        # l = contiguous_region_path_with_start_and_end((1, 1), (4, 4), regions[0])
+        # print(l)
+        # visualize_path(l, maxdim=maxdim+1, sleeptime=0.2, linewidth=1)
+
+        G = construct_regions_graph(regions)
+        print("COMPLETE GRAPH ON REGIONS")
+        print(G)
+        print()
+        visualize_from_crosses(pattern, color, maxdim+1, complete_graph=G)
+
+        mst = prims(G)
+        print(mst)
+        visualize_from_crosses(pattern, color, maxdim+1, mst=mst)
 
         # for region in regions:
         #     print(len(region))

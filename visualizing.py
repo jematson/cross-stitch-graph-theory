@@ -30,7 +30,7 @@ def cross_parity(cross):
     return ( (cross[0] + cross[1]) % 2 ) == 0
 
 
-def visualize_from_crosses(pattern, color, maxdim, linewidth=5, show_parity=False):
+def visualize_from_crosses(pattern, color, maxdim, linewidth=5, show_parity=False, complete_graph=None, mst=None):
     win = GraphWin(width = 800, height = 800)
     win.setCoords(0, maxdim, maxdim, 0)
 
@@ -52,6 +52,22 @@ def visualize_from_crosses(pattern, color, maxdim, linewidth=5, show_parity=Fals
         over.setOutline(color)
         over.setWidth(linewidth)
         over.draw(win)
+    
+    # Draw complete graph if provided
+    if complete_graph:
+        for r in complete_graph:
+            edges = complete_graph[r]
+            for (p1, p2) in edges:
+                line = Line(Point(p1[0], p1[1]), Point(p2[0], p2[1]))
+                line.setOutline("red")
+                line.draw(win)
+    
+    if mst:
+        for (p1, p2) in mst:
+            line = Line(Point(p1[0], p1[1]), Point(p2[0], p2[1]))
+            line.setOutline("red")
+            line.draw(win)
+
 
     win.getMouse()
     win.close()
