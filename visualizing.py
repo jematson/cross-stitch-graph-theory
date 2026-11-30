@@ -58,13 +58,13 @@ def visualize_from_crosses(pattern, color, maxdim, linewidth=5, show_parity=Fals
         for r in complete_graph:
             edges = complete_graph[r]
             for (p1, p2) in edges:
-                line = Line(Point(p1[0], p1[1]), Point(p2[0], p2[1]))
+                line = Line(Point(p1[0] + 0.5, p1[1] + 0.5), Point(p2[0] + 0.5, p2[1] + 0.5))
                 line.setOutline("red")
                 line.draw(win)
     
     if mst:
         for (p1, p2) in mst:
-            line = Line(Point(p1[0], p1[1]), Point(p2[0], p2[1]))
+            line = Line(Point(p1[0] + 0.5, p1[1] + 0.5), Point(p2[0] + 0.5, p2[1] + 0.5))
             line.setOutline("red")
             line.draw(win)
 
@@ -79,6 +79,7 @@ def visualize_path(patterns, maxdim, sleeptime, linewidth):
 
     win.setCoords(0, maxdim, maxdim, 0)
 
+    front = True
     for edge in patterns:
         v1 = edge[0]
         v2 = edge[1]
@@ -87,14 +88,15 @@ def visualize_path(patterns, maxdim, sleeptime, linewidth):
         pt2 = Point(v2[0], v2[1])
         line = Line(pt1, pt2)
 
-        if v1[0] == v2[0] or v1[1] == v2[1]:
+        if not front:
             line.setOutline("red")
             line.setWidth(linewidth)
         else:
             line.setOutline("blue")
-            line.setWidth(linewidth)
+            line.setWidth(linewidth*2)
             
         line.draw(win)
+        front = not front
         time.sleep(sleeptime)
 
     win.getMouse()

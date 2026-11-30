@@ -152,11 +152,9 @@ def contiguous_region_path(pattern, current_cross, current_vertex, came_from, st
     pattern[current_cross.xy] = 1
     current_vertex = next_vertex
 
-    last_stitch = True
 
     # Check North cross exists and isn't filled yet
     if ( current_cross.N in pattern ) and ( pattern[current_cross.N] == 0 ):
-        last_stitch = False
 
         stitch_route.append((current_vertex, current_cross.NW))
         current_vertex = current_cross.NW
@@ -164,7 +162,6 @@ def contiguous_region_path(pattern, current_cross, current_vertex, came_from, st
 
     # Check East cross
     if ( current_cross.E in pattern ) and ( pattern[current_cross.E] == 0 ):
-        last_stitch = False
 
         stitch_route.append((current_vertex, current_cross.SE))
         current_vertex = current_cross.SE
@@ -172,7 +169,6 @@ def contiguous_region_path(pattern, current_cross, current_vertex, came_from, st
 
     # Check South cross
     if ( current_cross.S in pattern ) and ( pattern[current_cross.S] == 0 ):
-        last_stitch = False
 
         stitch_route.append((current_vertex, current_cross.SE))
         current_vertex = current_cross.SE
@@ -180,7 +176,6 @@ def contiguous_region_path(pattern, current_cross, current_vertex, came_from, st
 
     # Check West cross
     if ( current_cross.W in pattern ) and ( pattern[current_cross.W] == 0 ):
-        last_stitch = False
 
         stitch_route.append((current_vertex, current_cross.NW))
         current_vertex = current_cross.NW
@@ -203,7 +198,110 @@ def contiguous_region_path(pattern, current_cross, current_vertex, came_from, st
     return pattern, stitch_route, current_vertex
 
 
-# 
+def regions_path(pattern, current_cross, current_vertex, came_from, stitch_route, mst, regions):
+    # Start with under-diagonal stitch
+    # current_vertex should be SW or NE corner
+    
+    # SW
+    if current_vertex == current_cross.SW:
+        # Add SW->NE stitch to route
+        next_vertex = current_cross.NE
+
+    # NE
+    elif current_vertex == current_cross.NE:
+        # add NE->SW stitch to route
+        next_vertex = current_cross.SW
+
+    # Not SW or NE, error?
+    else:
+        print("Huh?")
+
+    stitch_route.append((current_vertex, next_vertex))
+    pattern[current_cross.xy] = 1
+    current_vertex = next_vertex
+
+
+
+    # Check North cross exists and isn't filled yet
+    if ( current_cross.N in pattern ) and ( pattern[current_cross.N] == 0 ):
+
+        stitch_route.append((current_vertex, current_cross.NW))
+        current_vertex = current_cross.NW
+        pattern, stitch_route, current_vertex = regions_path(pattern, Cross(current_cross.N), current_vertex, "South", stitch_route, mst, regions)
+
+    # Check East cross
+    if ( current_cross.E in pattern ) and ( pattern[current_cross.E] == 0 ):
+
+        stitch_route.append((current_vertex, current_cross.SE))
+        current_vertex = current_cross.SE
+        pattern, stitch_route, current_vertex = regions_path(pattern, Cross(current_cross.E), current_vertex, "West", stitch_route, mst, regions)
+
+    # Check South cross
+    if ( current_cross.S in pattern ) and ( pattern[current_cross.S] == 0 ):
+
+        stitch_route.append((current_vertex, current_cross.SE))
+        current_vertex = current_cross.SE
+        pattern, stitch_route, current_vertex = regions_path(pattern, Cross(current_cross.S), current_vertex, "North", stitch_route, mst, regions)
+
+    # Check West cross
+    if ( current_cross.W in pattern ) and ( pattern[current_cross.W] == 0 ):
+
+        stitch_route.append((current_vertex, current_cross.NW))
+        current_vertex = current_cross.NW
+        pattern, stitch_route, current_vertex = regions_path(pattern, Cross(current_cross.W), current_vertex, "East", stitch_route, mst, regions)
+
+
+    # Check if we are on a cross to move to a new region
+    print("Current Cross: ", current_cross.xy)
+    for edge in mst:
+        print("Checking if current cross in in edge", edge)
+        if current_cross.xy in edge:
+            print("Current Cross", current_cross.xy, "is in edge", edge)
+
+            next_cross_xy = edge[0] if edge[1] == current_cross.xy else edge[1]
+            for r in regions:
+                if next_cross_xy in r:
+                    next_region = r
+            
+            next_cross = Cross(next_cross_xy)
+
+            if current_cross.x < next_cross.x:
+                if current_cross.y < next_cross.y:
+                    direction = "South"
+                else:
+                    direction = "East"
+            else:
+                if current_cross.y < next_cross.y:
+                    direction = "North"
+                else:
+                    direction = "West"
+
+            next_vertex = next_cross.NE                             # TODO actually choose if NE or SW is closer
+            stitch_route.append((current_vertex, next_vertex))
+            current_vertex = next_vertex
+
+            mst.remove(edge)
+
+            pattern, stitch_route, current_vertex = regions_path(pattern, next_cross, current_vertex, direction, stitch_route, mst, regions)
+
+
+    # Complete over-diagonal on current_cross and return
+    if came_from == "North" or came_from == "West":
+        stitch_route.append((current_vertex, current_cross.SE))
+        current_vertex = current_cross.SE
+        stitch_route.append((current_vertex, current_cross.NW))
+        current_vertex = current_cross.NW
+    else:
+        stitch_route.append((current_vertex, current_cross.NW))
+        current_vertex = current_cross.NW
+        stitch_route.append((current_vertex, current_cross.SE))
+        current_vertex = current_cross.SE
+    
+    pattern[current_cross.xy] = 2
+    return pattern, stitch_route, current_vertex
+
+
+# Find stitching route for a contiguous region with specified start and end points
 def contiguous_region_path_with_start_and_end(start_cross, end_cross, region):
     if cross_parity(start_cross) != cross_parity(end_cross):
         print("START AND END MUST BE SAME PARITY")
@@ -353,7 +451,7 @@ def prims(graph):
 def main():
     sys.setrecursionlimit(10**6)
 
-    tree = ET.parse(r"oxs_files/corners.oxs")
+    tree = ET.parse(r"oxs_files/scatter.oxs")
     
     crosses, colors, maxdim = parse_oxs_xml(tree)
 
@@ -364,6 +462,7 @@ def main():
         color = colors[p]
 
         regions = find_contiguous_regions(list(pattern.keys()))
+        print("REGIONS")
         print(regions)
         print()
 
@@ -379,8 +478,15 @@ def main():
         visualize_from_crosses(pattern, color, maxdim+1, complete_graph=G)
 
         mst = prims(G)
+        print("MST")
         print(mst)
+        print()
         visualize_from_crosses(pattern, color, maxdim+1, mst=mst)
+
+        #first_region = regions[0]
+        first_cross = Cross(list(list(regions)[0])[0])
+        pattern, stitch_route, cv = regions_path(pattern, first_cross, first_cross.SW, "", [], mst, regions)
+        visualize_path(stitch_route, maxdim=maxdim+1, sleeptime=0.5, linewidth=1)
 
         # for region in regions:
         #     print(len(region))
